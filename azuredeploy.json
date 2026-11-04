@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.47.16.16243",
+      "templateHash": "3674508156890516107"
+    }
+  },
+  "parameters": {
+    "setupCode": {
+      "type": "string",
+      "metadata": {
+        "description": "Paste the setup code copied by CosmosBuild. Use a NEW, dedicated resource group. This creates only a GitHub deployment identity, not an application."
+      }
+    }
+  },
+  "variables": {
+    "setup": "[json(parameters('setupCode'))]",
+    "identityName": "[format('cosmosbuild-{0}', take(replace(variables('setup').setupId, '-', ''), 12))]",
+    "contributor": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b24988ac-6180-42a0-ab88-20f7382dd24c')]"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities",
+      "apiVersion": "2024-11-30",
+      "name": "[variables('identityName')]",
+      "location": "[resourceGroup().location]",
+      "tags": {
+        "purpose": "CosmosBuild connection prototype - no application deployed",
+        "setupId": "[variables('setup').setupId]"
+      }
+    },
+    {
+      "type": "Microsoft.ManagedIdentity/userAssignedIdentities/federatedIdentityCredentials",
+      "apiVersion": "2024-11-30",
+      "name": "[format('{0}/{1}', variables('identityName'), 'github')]",
+      "properties": {
+        "issuer": "https://token.actions.githubusercontent.com",
+        "subject": "[format('repo:{0}:ref:refs/heads/{1}', variables('setup').repository, variables('setup').branch)]",
+        "audiences": [
+          "api://AzureADTokenExchange"
+        ]
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), variables('contributor'))]",
+      "properties": {
+        "roleDefinitionId": "[variables('contributor')]",
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2024-11-30').principalId]",
+        "principalType": "ServicePrincipal"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
+      ]
+    }
+  ],
+  "outputs": {
+    "finishSetup": {
+      "type": "string",
+      "metadata": {
+        "description": "Open this link in the same browser as CosmosBuild. If the portal shows plain text, copy the complete value into that browser. Returning does NOT verify the connection; confirm the destination and run the GitHub check."
+      },
+      "value": "[format('{0}#setupId={1}&state={2}&tenantId={3}&subscriptionId={4}&clientId={5}&resourceGroup={6}', variables('setup').returnUrl, variables('setup').setupId, variables('setup').state, reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2024-11-30').tenantId, subscription().subscriptionId, reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2024-11-30').clientId, uriComponent(resourceGroup().name))]"
+    },
+    "permissions": {
+      "type": "string",
+      "value": "[format('Contributor on {0}, trusted only for {1} branch {2}. No application has been deployed.', resourceGroup().id, variables('setup').repository, variables('setup').branch)]"
+    }
+  }
+}
