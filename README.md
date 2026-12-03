@@ -12,9 +12,16 @@ In the resource group you select, the template creates:
 - A GitHub OpenID Connect trust for the exact repository and branch supplied
   by CosmosBuild.
 - A Contributor role assignment for that identity on the selected resource group.
+- For native containers or app-managed accounts, a conditional Role Based Access
+  Control Administrator assignment on the same group. Its condition permits only
+  AcrPull and Contributor role assignments to service principals, for app image
+  pulls and email access. It does not grant subscription-wide access or unrestricted
+  role administration.
 
 It does **not** deploy an application, a database, or an application hosting service.
-Application deployment is not implemented by this connection-only prototype.
+After the return and read-only connection check, CosmosBuild separately asks for
+paid application deployment approval. GitHub Actions then builds/deploys the
+approved private source. This template alone does not publish that source.
 
 ## Setup
 
@@ -28,6 +35,10 @@ Application deployment is not implemented by this connection-only prototype.
 5. After deployment, open the `finishSetup` output in the same browser as
    CosmosBuild. If it is plain text, copy the complete value into that browser.
 6. Confirm the Azure destination in CosmosBuild and run its GitHub connection check.
+7. Review the app revision, resources and ongoing costs, then approve publishing.
+   Keep CosmosBuild open to follow the matching GitHub run and open the app.
+   If necessary, paste `finishSetup` into the project's return-link field instead
+   of navigating away. A copied link never automatically approves paid deployment.
 
 Opening the return link alone does not verify the connection. The prototype
 verifies it with a separate read-only GitHub Actions workflow.
@@ -41,6 +52,10 @@ policies may block this setup.
 The identity receives Contributor access throughout that resource group, not
 just to the identity itself. Treat write access to the trusted GitHub branch and
 its workflows as deployment authority.
+For app-managed or shared-identity apps, CosmosBuild stores the app's credentials
+as an encrypted GitHub Actions secret in its private repository. The template and
+workflow inputs contain no application credential. Existing encryption keys are
+preserved on updates.
 
 The generic template is public. Keep your generated setup code and return link
 private; do not commit them or post them in issues. Setup values are submitted

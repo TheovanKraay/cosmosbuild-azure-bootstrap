@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "3674508156890516107"
+      "templateHash": "3819385036978759087"
     }
   },
   "parameters": {
@@ -39,9 +39,7 @@
       "properties": {
         "issuer": "https://token.actions.githubusercontent.com",
         "subject": "[format('repo:{0}:ref:refs/heads/{1}', variables('setup').repository, variables('setup').branch)]",
-        "audiences": [
-          "api://AzureADTokenExchange"
-        ]
+        "audiences": ["api://AzureADTokenExchange"]
       },
       "dependsOn": [
         "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
@@ -59,6 +57,22 @@
       "dependsOn": [
         "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
       ]
+    },
+    {
+      "condition": "[if(contains(variables('setup'), 'assignAppRoles'), bool(variables('setup').assignAppRoles), false())]",
+      "type": "Microsoft.Authorization/roleAssignments",
+      "apiVersion": "2022-04-01",
+      "name": "[guid(resourceGroup().id, resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), 'app-role-assignment')]",
+      "properties": {
+        "roleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'f58310d9-a9f6-439a-9e8d-f62e7b41a168')]",
+        "principalId": "[reference(resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName')), '2024-11-30').principalId]",
+        "principalType": "ServicePrincipal",
+        "conditionVersion": "2.0",
+        "condition": "((!(ActionMatches{'Microsoft.Authorization/roleAssignments/write'})) OR (@Request[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d, b24988ac-6180-42a0-ab88-20f7382dd24c} AND @Request[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'})) AND ((!(ActionMatches{'Microsoft.Authorization/roleAssignments/delete'})) OR (@Resource[Microsoft.Authorization/roleAssignments:RoleDefinitionId] ForAnyOfAnyValues:GuidEquals {7f951dda-4ed3-4680-a7ca-43fe172d538d, b24988ac-6180-42a0-ab88-20f7382dd24c} AND @Resource[Microsoft.Authorization/roleAssignments:PrincipalType] ForAnyOfAnyValues:StringEqualsIgnoreCase {'ServicePrincipal'}))"
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"
+      ]
     }
   ],
   "outputs": {
@@ -71,7 +85,7 @@
     },
     "permissions": {
       "type": "string",
-      "value": "[format('Contributor on {0}, trusted only for {1} branch {2}. No application has been deployed.', resourceGroup().id, variables('setup').repository, variables('setup').branch)]"
+      "value": "[format('Contributor on {0}. Native/app-managed setups additionally request conditional RBAC administration restricted to AcrPull/Contributor grants for service principals in that group. Trusted only for {1} branch {2}. No application has been deployed.', resourceGroup().id, variables('setup').repository, variables('setup').branch)]"
     }
   }
 }
