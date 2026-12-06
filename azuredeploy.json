@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.47.16.16243",
-      "templateHash": "3819385036978759087"
+      "templateHash": "8478018346618564601"
     }
   },
   "parameters": {
@@ -38,8 +38,10 @@
       "name": "[format('{0}/{1}', variables('identityName'), 'github')]",
       "properties": {
         "issuer": "https://token.actions.githubusercontent.com",
-        "subject": "[format('repo:{0}:ref:refs/heads/{1}', variables('setup').repository, variables('setup').branch)]",
-        "audiences": ["api://AzureADTokenExchange"]
+        "subject": "[variables('setup').oidcSubject]",
+        "audiences": [
+          "api://AzureADTokenExchange"
+        ]
       },
       "dependsOn": [
         "[resourceId('Microsoft.ManagedIdentity/userAssignedIdentities', variables('identityName'))]"

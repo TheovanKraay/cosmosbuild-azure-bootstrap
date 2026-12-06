@@ -10,7 +10,9 @@ In the resource group you select, the template creates:
 
 - A user-assigned managed identity.
 - A GitHub OpenID Connect trust for the exact repository and branch supplied
-  by CosmosBuild.
+  by CosmosBuild. Its `oidcSubject` comes from the repository's actual GitHub
+  settings, including immutable owner/repository IDs where enabled. Older setup
+  codes without this field must be regenerated; the template never guesses it.
 - A Contributor role assignment for that identity on the selected resource group.
 - For native containers or app-managed accounts, a conditional Role Based Access
   Control Administrator assignment on the same group. Its condition permits only
